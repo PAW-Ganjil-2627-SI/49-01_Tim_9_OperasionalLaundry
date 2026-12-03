@@ -4,9 +4,14 @@
     <div class="container" style="max-width: 1000px;">
 
         {{-- Banner Header --}}
-        <header class="p-4 mb-4 bg-primary text-white rounded-3 shadow-sm text-center">
-            <h1 class="h3 fw-bold mb-1">Sistem Operasional Laundry</h1>
-            <p class="mb-0 text-white-50">Modul Mesin &amp; Peralatan (Individu B)</p>
+        <header class="p-4 mb-4 bg-primary text-white rounded-3 shadow-sm d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Sistem Operasional Laundry</h1>
+                <p class="mb-0 text-white-50">Modul Mesin &amp; Peralatan (Individu B)</p>
+            </div>
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-light fw-semibold">
+                &larr; Kembali ke Dashboard
+            </a>
         </header>
 
         {{-- Notifikasi Sukses --}}
