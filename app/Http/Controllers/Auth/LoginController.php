@@ -17,7 +17,9 @@ class LoginController extends Controller
 
     protected function authenticated(Request $request, $user)
     {
-        if ($user->role === 'admin') {
+        $adminRoles = ['owner', 'modul_a', 'modul_b', 'modul_c', 'modul_d'];
+
+        if (in_array($user->role, $adminRoles, true)) {
             return redirect()->route('admin.dashboard');
         }
 
