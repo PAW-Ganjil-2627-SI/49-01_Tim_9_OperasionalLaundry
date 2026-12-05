@@ -9,6 +9,8 @@ class Mesin extends Model
 {
     use HasFactory;
 
+    protected $table = 'mesin';
+
     protected $fillable = ['kategori_id', 'kode', 'merek', 'kapasitas', 'status'];
 
     public function kategori()

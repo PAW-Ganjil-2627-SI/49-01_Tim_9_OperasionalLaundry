@@ -20,7 +20,7 @@ class MesinController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'kategori_id' => 'required|exists:kategori_mesins,id',
+            'kategori_id' => 'required|exists:kategori_mesin,id',
             'kode'        => 'required|string|max:100',
             'merek'       => 'required|string|max:100',
             'kapasitas'   => 'required|integer|min:1',
@@ -44,7 +44,7 @@ class MesinController extends Controller
     public function update(Request $request, Mesin $mesin)
     {
         $validated = $request->validate([
-            'kategori_id' => 'required|exists:kategori_mesins,id',
+            'kategori_id' => 'required|exists:kategori_mesin,id',
             'kode'        => 'required|string|max:100',
             'merek'       => 'required|string|max:100',
             'kapasitas'   => 'required|integer|min:1',
