@@ -8,73 +8,52 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('users')) {
-            Schema::create('users', function (Blueprint $table) {
-                $table->id();
-                $table->string('name');
-                $table->string('email')->unique();
-                $table->enum('role', ['admin', 'pelanggan'])->default('pelanggan');
-                $table->timestamp('email_verified_at')->nullable();
-                $table->string('password');
-                $table->rememberToken();
-                $table->timestamps();
+        $addTimestampIfMissing = function (string $table): void {
+            if (!Schema::hasColumn($table, 'created_at')) {
+                Schema::table($table, fn (Blueprint $t) => $t->timestamp('created_at')->nullable());
+            }
+            if (!Schema::hasColumn($table, 'updated_at')) {
+                Schema::table($table, fn (Blueprint $t) => $t->timestamp('updated_at')->nullable());
+            }
+        };
+
+        // 1. Kolom role di tabel users
+        if (Schema::hasTable('users') && !Schema::hasColumn('users', 'role')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->enum('role', [
+                    'owner',
+                    'pelanggan',
+                    'modul_a',
+                    'modul_b',
+                    'modul_c',
+                    'modul_d',
+                ])->default('pelanggan')->after('email');
             });
         }
 
-        if (!Schema::hasTable('password_resets')) {
-            Schema::create('password_resets', function (Blueprint $table) {
-                $table->string('email')->index();
-                $table->string('token');
-                $table->timestamp('created_at')->nullable();
-            });
-        }
-
-        if (!Schema::hasTable('password_reset_tokens')) {
-            Schema::create('password_reset_tokens', function (Blueprint $table) {
-                $table->string('email')->primary();
-                $table->string('token');
-                $table->timestamp('created_at')->nullable();
-            });
-        }
-
-        if (!Schema::hasTable('failed_jobs')) {
-            Schema::create('failed_jobs', function (Blueprint $table) {
-                $table->id();
-                $table->string('uuid')->unique();
-                $table->text('connection');
-                $table->text('queue');
-                $table->longText('payload');
-                $table->longText('exception');
-                $table->timestamp('failed_at')->useCurrent();
-            });
-        }
-
-        if (!Schema::hasTable('personal_access_tokens')) {
-            Schema::create('personal_access_tokens', function (Blueprint $table) {
-                $table->id();
-                $table->morphs('tokenable');
-                $table->string('name');
-                $table->string('token', 64)->unique();
-                $table->text('abilities')->nullable();
-                $table->timestamp('last_used_at')->nullable();
-                $table->timestamp('expires_at')->nullable();
-                $table->timestamps();
-            });
-        }
-
-        if (!Schema::hasTable('kategori_mesins')) {
-            Schema::create('kategori_mesins', function (Blueprint $table) {
+        // 2. Tabel kategori_mesin & kolom-kolomnya
+        if (!Schema::hasTable('kategori_mesin')) {
+            Schema::create('kategori_mesin', function (Blueprint $table) {
                 $table->id();
                 $table->string('nama_kategori', 50);
                 $table->timestamps();
             });
+        } else {
+            if (!Schema::hasColumn('kategori_mesin', 'id')) {
+                Schema::table('kategori_mesin', fn (Blueprint $table) => $table->id());
+            }
+            if (!Schema::hasColumn('kategori_mesin', 'nama_kategori')) {
+                Schema::table('kategori_mesin', fn (Blueprint $table) => $table->string('nama_kategori', 50));
+            }
+            $addTimestampIfMissing('kategori_mesin');
         }
 
-        if (!Schema::hasTable('mesins')) {
-            Schema::create('mesins', function (Blueprint $table) {
+        // 3. Tabel mesin & kolom-kolomnya
+        if (!Schema::hasTable('mesin')) {
+            Schema::create('mesin', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('kategori_id')
-                    ->constrained('kategori_mesins')
+                    ->constrained('kategori_mesin')
                     ->cascadeOnDelete();
                 $table->string('kode', 100);
                 $table->string('merek', 100);
@@ -82,8 +61,34 @@ return new class extends Migration
                 $table->enum('status', ['Ready', 'Sedang Digunakan', 'Maintenance'])->default('Ready');
                 $table->timestamps();
             });
+        } else {
+            if (!Schema::hasColumn('mesin', 'id')) {
+                Schema::table('mesin', fn (Blueprint $table) => $table->id());
+            }
+            if (!Schema::hasColumn('mesin', 'kategori_id')) {
+                Schema::table('mesin', function (Blueprint $table) {
+                    $table->foreignId('kategori_id')
+                        ->nullable()
+                        ->constrained('kategori_mesin')
+                        ->cascadeOnDelete();
+                });
+            }
+            if (!Schema::hasColumn('mesin', 'kode')) {
+                Schema::table('mesin', fn (Blueprint $table) => $table->string('kode', 100));
+            }
+            if (!Schema::hasColumn('mesin', 'merek')) {
+                Schema::table('mesin', fn (Blueprint $table) => $table->string('merek', 100));
+            }
+            if (!Schema::hasColumn('mesin', 'kapasitas')) {
+                Schema::table('mesin', fn (Blueprint $table) => $table->integer('kapasitas'));
+            }
+            if (!Schema::hasColumn('mesin', 'status')) {
+                Schema::table('mesin', fn (Blueprint $table) => $table->enum('status', ['Ready', 'Sedang Digunakan', 'Maintenance'])->default('Ready'));
+            }
+            $addTimestampIfMissing('mesin');
         }
 
+        // 4. Tabel pelanggan & kolom-kolomnya
         if (!Schema::hasTable('pelanggan')) {
             Schema::create('pelanggan', function (Blueprint $table) {
                 $table->id();
@@ -93,8 +98,26 @@ return new class extends Migration
                 $table->text('catatan_khusus')->nullable();
                 $table->timestamps();
             });
+        } else {
+            if (!Schema::hasColumn('pelanggan', 'id')) {
+                Schema::table('pelanggan', fn (Blueprint $table) => $table->id());
+            }
+            if (!Schema::hasColumn('pelanggan', 'nama')) {
+                Schema::table('pelanggan', fn (Blueprint $table) => $table->string('nama', 100));
+            }
+            if (!Schema::hasColumn('pelanggan', 'no_telp')) {
+                Schema::table('pelanggan', fn (Blueprint $table) => $table->string('no_telp', 20));
+            }
+            if (!Schema::hasColumn('pelanggan', 'alamat')) {
+                Schema::table('pelanggan', fn (Blueprint $table) => $table->text('alamat')->nullable());
+            }
+            if (!Schema::hasColumn('pelanggan', 'catatan_khusus')) {
+                Schema::table('pelanggan', fn (Blueprint $table) => $table->text('catatan_khusus')->nullable());
+            }
+            $addTimestampIfMissing('pelanggan');
         }
 
+        // 5. Tabel layanan & kolom-kolomnya
         if (!Schema::hasTable('layanan')) {
             Schema::create('layanan', function (Blueprint $table) {
                 $table->string('id_layanan', 10)->primary();
@@ -104,6 +127,23 @@ return new class extends Migration
                 $table->integer('harga_express')->nullable();
                 $table->timestamps();
             });
+        } else {
+            if (!Schema::hasColumn('layanan', 'id_layanan')) {
+                Schema::table('layanan', fn (Blueprint $table) => $table->string('id_layanan', 10)->primary());
+            }
+            if (!Schema::hasColumn('layanan', 'kategori')) {
+                Schema::table('layanan', fn (Blueprint $table) => $table->string('kategori', 20)->nullable());
+            }
+            if (!Schema::hasColumn('layanan', 'nama_layanan')) {
+                Schema::table('layanan', fn (Blueprint $table) => $table->string('nama_layanan', 50)->nullable());
+            }
+            if (!Schema::hasColumn('layanan', 'harga_reguler')) {
+                Schema::table('layanan', fn (Blueprint $table) => $table->integer('harga_reguler')->nullable());
+            }
+            if (!Schema::hasColumn('layanan', 'harga_express')) {
+                Schema::table('layanan', fn (Blueprint $table) => $table->integer('harga_express')->nullable());
+            }
+            $addTimestampIfMissing('layanan');
         }
     }
 
@@ -111,12 +151,13 @@ return new class extends Migration
     {
         Schema::dropIfExists('layanan');
         Schema::dropIfExists('pelanggan');
-        Schema::dropIfExists('mesins');
-        Schema::dropIfExists('kategori_mesins');
-        Schema::dropIfExists('personal_access_tokens');
-        Schema::dropIfExists('failed_jobs');
-        Schema::dropIfExists('password_reset_tokens');
-        Schema::dropIfExists('password_resets');
-        Schema::dropIfExists('users');
+        Schema::dropIfExists('mesin');
+        Schema::dropIfExists('kategori_mesin');
+
+        if (Schema::hasTable('users') && Schema::hasColumn('users', 'role')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->dropColumn('role');
+            });
+        }
     }
 };
