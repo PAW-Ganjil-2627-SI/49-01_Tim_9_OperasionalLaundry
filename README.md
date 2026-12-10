@@ -15,11 +15,25 @@ Aplikasi manajemen operasional laundry berbasis Laravel 11.
 
 ## Cara Instalasi & Menjalankan Project
 
-### 1. Clone Repository
+### 1. Clone Repository & Pindah ke Branch Kerja
 ```bash
 git clone <URL_REPOSITORY_GITHUB>
 cd 49-01_Tim_9_OperasionalLaundry
 ```
+
+Setelah masuk ke folder project, pindah ke *branch* kerja sesuai tugas/modul kamu (atau buat *branch* baru dari *branch* utama):
+```bash
+# Pindah ke branch yang sudah ada
+git switch <nama-branch>
+
+# Atau buat & pindah ke branch baru
+git switch -c <nama-branch-baru>
+```
+> Alternatif klasik menggunakan `git checkout`:
+> ```bash
+> git checkout <nama-branch>
+> # atau: git checkout -b <nama-branch-baru>
+> ```
 
 ### 2. Install Dependency PHP
 ```bash
