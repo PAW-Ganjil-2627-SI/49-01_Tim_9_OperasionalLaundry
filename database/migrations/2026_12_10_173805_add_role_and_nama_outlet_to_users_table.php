@@ -14,20 +14,23 @@ return new class extends Migration
                 'owner',
                 'staff',
                 'customer',
+            ])->default('customer')->after('email');
+
+            $table->string('nama_outlet', 100)->nullable()->after('role');
+
+            $table->enum('modul', [
                 'modul_a',
                 'modul_b',
                 'modul_c',
                 'modul_d',
-            ])->default('customer')->after('email');
-
-            $table->string('nama_outlet', 100)->nullable()->after('role');
+            ])->nullable()->after('nama_outlet');
         });
     }
 
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['nama_outlet', 'role']);
+            $table->dropColumn(['modul', 'nama_outlet', 'role']);
         });
     }
 };
