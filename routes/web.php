@@ -6,6 +6,8 @@ use App\Http\Controllers\MesinPeralatanController;
 use App\Models\DataPelanggan;
 use App\Models\LayananTarif;
 use App\Models\MesinPeralatan;
+use App\Models\Outlet;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -41,11 +43,50 @@ Route::middleware(['auth', 'role:founder'])->prefix('founder')->name('founder.')
 Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->group(function () {
     Route::get('/dashboard', function () {
         $user = Auth::user();
+        $outlets = Outlet::where('user_id', $user->id)->latest()->get();
+        $activeOutletId = session('active_outlet_id');
+
+        // Jika belum ada di session atau tidak milik owner ini, pakai cabang pertama
+        if (!$activeOutletId || !$outlets->contains('id', $activeOutletId)) {
+            $activeOutletId = $outlets->first()?->id;
+            if ($activeOutletId) {
+                session(['active_outlet_id' => $activeOutletId]);
+            }
+        }
 
         return view('owner.dashboard', [
-            'namaOutlet' => $user->nama_outlet,
+            'namaOutlet'     => $user->nama_outlet,
+            'outlets'        => $outlets,
+            'activeOutletId' => $activeOutletId,
         ]);
     })->name('dashboard');
+
+    Route::post('/outlets', function (Request $request) {
+        $validated = $request->validate([
+            'cabang' => ['required', 'string', 'max:100'],
+            'alamat' => ['nullable', 'string'],
+        ]);
+
+        $outlet = Outlet::create([
+            'user_id' => Auth::id(),
+            'cabang'  => $validated['cabang'],
+            'alamat'  => $validated['alamat'] ?? null,
+        ]);
+
+        session(['active_outlet_id' => $outlet->id]);
+
+        return redirect()->route('owner.dashboard')
+            ->with('success', 'Cabang baru berhasil ditambahkan.');
+    })->name('outlets.store');
+
+    Route::post('/outlets/{outlet}/select', function (Outlet $outlet) {
+        abort_if($outlet->user_id !== Auth::id(), 403);
+
+        session(['active_outlet_id' => $outlet->id]);
+
+        return redirect()->route('owner.dashboard')
+            ->with('success', "Cabang aktif: {$outlet->cabang}");
+    })->name('outlets.select');
 });
 
 // MODUL A - Layanan & Tarif (Owner + Staff modul_a)
