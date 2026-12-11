@@ -22,7 +22,7 @@ class LayananTarifController extends Controller
         abort_unless($outletId, 403, 'Outlet aktif belum tersedia.');
 
         $request->validate([
-            'id_layanan' => 'required|string|max:10|unique:layanan,id_layanan',
+            'id_layanan' => 'required|string|max:10|unique:layanan_tarif,id_layanan',
             'kategori' => 'required|string|max:20',
             'nama_layanan' => 'required|string|max:50',
             'harga_reguler' => 'required|integer|min:0',
@@ -60,7 +60,7 @@ class LayananTarifController extends Controller
             ->firstOrFail();
 
         $request->validate([
-            'id_layanan' => 'required|string|max:10|unique:layanan,id_layanan,' . $layanan->id_layanan . ',id_layanan',
+            'id_layanan' => 'required|string|max:10|unique:layanan_tarif,id_layanan,' . $layanan->id_layanan . ',id_layanan',
             'kategori' => 'required|string|max:20',
             'nama_layanan' => 'required|string|max:50',
             'harga_reguler' => 'required|integer|min:0',
