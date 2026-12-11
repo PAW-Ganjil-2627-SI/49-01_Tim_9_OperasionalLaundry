@@ -21,6 +21,7 @@
 
     @php
     $activeOutlet = $outlets->firstWhere('id', $activeOutletId) ?? $outlets->first();
+    $hasActiveOutlet = $outlets->isNotEmpty() && !empty($activeOutletId);
     $modulLabels = [
     'modul_a' => 'Modul A — Layanan & Tarif (CRUD)',
     'modul_b' => 'Modul B — Mesin & Peralatan (CRUD)',
@@ -263,7 +264,14 @@
                         <h5 class="fw-bold">Layanan & Tarif</h5>
                         <p class="text-muted small">Kelola jenis layanan laundry, harga reguler, dan harga express.</p>
                     </div>
+                    @if ($hasActiveOutlet)
                     <a href="{{ route('layanan-tarif.index') }}" class="btn btn-dark mt-3">Kelola Layanan</a>
+                    @else
+                    <button type="button" class="btn btn-dark mt-3" data-bs-toggle="modal"
+                        data-bs-target="#guardCabangModal">
+                        Kelola Layanan
+                    </button>
+                    @endif
                 </div>
             </div>
         </div>
@@ -277,7 +285,14 @@
                         <p class="text-muted small">Pantau status ketersediaan mesin cuci, pengering, dan kapasitasnya.
                         </p>
                     </div>
+                    @if ($hasActiveOutlet)
                     <a href="{{ route('mesin-peralatan.index') }}" class="btn btn-dark mt-3">Kelola Mesin</a>
+                    @else
+                    <button type="button" class="btn btn-dark mt-3" data-bs-toggle="modal"
+                        data-bs-target="#guardCabangModal">
+                        Kelola Mesin
+                    </button>
+                    @endif
                 </div>
             </div>
         </div>
@@ -290,8 +305,48 @@
                         <h5 class="fw-bold">Data Pelanggan</h5>
                         <p class="text-muted small">Kelola data pelanggan asrama serta catatan penanganan khusus.</p>
                     </div>
+                    @if ($hasActiveOutlet)
                     <a href="{{ route('data-pelanggan.index') }}" class="btn btn-dark mt-3">Kelola Pelanggan</a>
+                    @else
+                    <button type="button" class="btn btn-dark mt-3" data-bs-toggle="modal"
+                        data-bs-target="#guardCabangModal">
+                        Kelola Pelanggan
+                    </button>
+                    @endif
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Modal Guard: Belum Ada Cabang / Cabang Aktif --}}
+<div class="modal fade" id="guardCabangModal" tabindex="-1" aria-labelledby="guardCabangModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="guardCabangModalLabel">Cabang Belum Dipilih</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @if ($outlets->isEmpty())
+                <p class="mb-0">
+                    Kamu belum punya cabang terdaftar. Tambahkan cabang terlebih dahulu sebelum mengelola layanan,
+                    mesin, atau data pelanggan.
+                </p>
+                @else
+                <p class="mb-0">
+                    Silakan pilih atau aktifkan salah satu cabang terlebih dahulu sebelum membuka modul operasional.
+                </p>
+                @endif
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                @if ($outlets->isEmpty())
+                <button type="button" class="btn btn-dark" data-bs-dismiss="modal" data-bs-toggle="modal"
+                    data-bs-target="#tambahCabangModal">
+                    + Tambah Cabang
+                </button>
+                @endif
             </div>
         </div>
     </div>
