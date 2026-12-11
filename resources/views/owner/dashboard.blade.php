@@ -21,6 +21,11 @@
 
     @php
     $activeOutlet = $outlets->firstWhere('id', $activeOutletId) ?? $outlets->first();
+    $modulLabels = [
+    'modul_a' => 'Modul A — Layanan & Tarif (CRUD)',
+    'modul_b' => 'Modul B — Mesin & Peralatan (CRUD)',
+    'modul_c' => 'Modul C — Data Pelanggan (CRUD)',
+    ];
     @endphp
 
     <div
@@ -46,7 +51,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h4 class="fw-bold mb-0">Daftar Cabang</h4>
-                <small class="text-muted">Pilih cabang yang sedang dikelola atau tambah cabang baru</small>
+                <small class="text-muted">Pilih cabang yang sedang dikelola, atur staff, atau tambah cabang baru</small>
             </div>
             <button type="button" class="btn btn-dark fw-bold" data-bs-toggle="modal"
                 data-bs-target="#tambahCabangModal" title="Tambah Cabang">
@@ -56,7 +61,10 @@
 
         <div class="row g-3">
             @forelse ($outlets as $outlet)
-            @php $isActive = (int) $activeOutletId === (int) $outlet->id; @endphp
+            @php
+            $isActive = (int) $activeOutletId === (int) $outlet->id;
+            $cabangStaff = $outlet->staff ?? collect();
+            @endphp
             <div class="col-md-4">
                 <div class="card shadow-sm h-100 {{ $isActive ? 'border-dark border-2' : 'border-0' }}">
                     <div class="card-body d-flex flex-column justify-content-between">
@@ -67,18 +75,150 @@
                                 <span class="badge bg-dark">Aktif</span>
                                 @endif
                             </div>
-                            <p class="text-muted small mb-3">
+                            <p class="text-muted small mb-2">
                                 {{ $outlet->alamat ?: 'Alamat belum diisi.' }}
                             </p>
+                            <div class="small text-secondary mb-3">
+                                Staff terdaftar: <strong>{{ $cabangStaff->count() }}</strong>
+                            </div>
                         </div>
 
-                        <form action="{{ route('owner.outlets.select', $outlet->id) }}" method="POST" class="m-0">
-                            @csrf
-                            <button type="submit"
-                                class="btn btn-sm w-100 {{ $isActive ? 'btn-outline-dark' : 'btn-dark' }}">
-                                {{ $isActive ? 'Sedang Aktif' : 'Pilih Cabang' }}
+                        <div class="d-flex gap-2">
+                            <form action="{{ route('owner.outlets.select', $outlet->id) }}" method="POST"
+                                class="flex-grow-1 m-0">
+                                @csrf
+                                <button type="submit"
+                                    class="btn btn-sm w-100 {{ $isActive ? 'btn-outline-dark' : 'btn-dark' }}">
+                                    {{ $isActive ? 'Sedang Aktif' : 'Pilih Cabang' }}
+                                </button>
+                            </form>
+
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                                data-bs-target="#configureCabangModal-{{ $outlet->id }}">
+                                Configure
                             </button>
-                        </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Modal Configure Cabang & Kelola Staff --}}
+            <div class="modal fade" id="configureCabangModal-{{ $outlet->id }}" tabindex="-1"
+                aria-labelledby="configureCabangModalLabel-{{ $outlet->id }}" aria-hidden="true">
+                <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div>
+                                <h5 class="modal-title fw-bold mb-0" id="configureCabangModalLabel-{{ $outlet->id }}">
+                                    Configure Cabang: {{ $outlet->cabang }}
+                                </h5>
+                                <small class="text-muted">Kelola akun staff & akses modul CRUD cabang ini</small>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+
+                        <div class="modal-body">
+                            {{-- Form Tambah Staff --}}
+                            <form action="{{ route('owner.outlets.staff.store', $outlet->id) }}" method="POST"
+                                class="mb-4">
+                                @csrf
+                                <h6 class="fw-bold mb-3">Tambah Akun Staff</h6>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-6">
+                                        <label for="staff-name-{{ $outlet->id }}" class="form-label">Nama Staff</label>
+                                        <input type="text" class="form-control" id="staff-name-{{ $outlet->id }}"
+                                            name="name" value="{{ old('name') }}" placeholder="Contoh: Budi Santoso"
+                                            required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="staff-email-{{ $outlet->id }}" class="form-label">Email
+                                            Staff</label>
+                                        <input type="email" class="form-control" id="staff-email-{{ $outlet->id }}"
+                                            name="email" value="{{ old('email') }}" placeholder="staff@laundryuk.test"
+                                            required>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <label for="staff-password-{{ $outlet->id }}" class="form-label">Password
+                                            Awal</label>
+                                        <input type="password" class="form-control"
+                                            id="staff-password-{{ $outlet->id }}" name="password"
+                                            placeholder="Minimal 8 karakter" required>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label d-block">Akses Modul (Sudah Mencakup CRUD)</label>
+                                    @foreach ($modulLabels as $modulKey => $modulText)
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="radio" name="modul"
+                                            id="modul-{{ $outlet->id }}-{{ $modulKey }}" value="{{ $modulKey }}"
+                                            {{ $loop->first ? 'checked' : '' }} required>
+                                        <label class="form-check-label" for="modul-{{ $outlet->id }}-{{ $modulKey }}">
+                                            {{ $modulText }}
+                                        </label>
+                                    </div>
+                                    @endforeach
+                                </div>
+
+                                <button type="submit" class="btn btn-dark btn-sm">
+                                    + Tambah Staff ke {{ $outlet->cabang }}
+                                </button>
+                            </form>
+
+                            <hr>
+
+                            {{-- Daftar Staff Cabang --}}
+                            <h6 class="fw-bold mb-3">Daftar Staff Cabang ({{ $cabangStaff->count() }})</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Nama</th>
+                                            <th>Email</th>
+                                            <th>Modul CRUD</th>
+                                            <th class="text-end">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse ($cabangStaff as $staff)
+                                        <tr>
+                                            <td class="fw-semibold">{{ $staff->name }}</td>
+                                            <td>{{ $staff->email }}</td>
+                                            <td>
+                                                <span class="badge bg-secondary">
+                                                    {{ $modulLabels[$staff->modul] ?? $staff->modul }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <form
+                                                    action="{{ route('owner.outlets.staff.destroy', [$outlet->id, $staff->id]) }}"
+                                                    method="POST" class="d-inline"
+                                                    onsubmit="return confirm('Hapus akun staff {{ $staff->name }}?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                        Hapus
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                        @empty
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-3">
+                                                Belum ada staff di cabang ini.
+                                            </td>
+                                        </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary btn-sm"
+                                data-bs-dismiss="modal">Tutup</button>
+                        </div>
                     </div>
                 </div>
             </div>
