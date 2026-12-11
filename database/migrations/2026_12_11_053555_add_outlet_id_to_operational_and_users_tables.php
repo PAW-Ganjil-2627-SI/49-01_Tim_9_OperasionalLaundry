@@ -16,13 +16,23 @@ return new class extends Migration
                 ->nullOnDelete();
         });
 
-        foreach (['mesin-peralatan', 'data_pelanggan', 'layanan_tarif'] as $tableName) {
+        $targets = [
+            'mesin_peralatan' => null,
+            'data_pelanggan'  => 'id',
+            'layanan_tarif'   => null,
+        ];
+
+        foreach ($targets as $tableName => $afterColumn) {
             if (Schema::hasTable($tableName)) {
-                Schema::table($tableName, function (Blueprint $table) {
-                    $table->foreignId('outlet_id')
-                        ->nullable()
-                        ->after('id')
-                        ->constrained('outlet')
+                Schema::table($tableName, function (Blueprint $table) use ($afterColumn) {
+                    $col = $table->foreignId('outlet_id')
+                        ->nullable();
+
+                    if ($afterColumn && Schema::hasColumn($table->getTable(), $afterColumn)) {
+                        $col->after($afterColumn);
+                    }
+
+                    $col->constrained('outlet')
                         ->cascadeOnDelete();
                 });
             }
@@ -35,7 +45,7 @@ return new class extends Migration
             $table->dropConstrainedForeignId('outlet_id');
         });
 
-        foreach (['mesin-peralatan', 'data_pelanggan', 'layanan_tarif'] as $tableName) {
+        foreach (['mesin_peralatan', 'data_pelanggan', 'layanan_tarif'] as $tableName) {
             if (Schema::hasTable($tableName)) {
                 Schema::table($tableName, function (Blueprint $table) {
                     $table->dropConstrainedForeignId('outlet_id');
