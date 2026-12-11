@@ -7,6 +7,13 @@ $totalStaff = \App\Models\User::where('role', 'staff')->count();
 @endphp
 
 <div class="container py-4">
+    @if (session('success'))
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    @endif
+
     <div
         class="p-4 mb-4 rounded-3 bg-dark text-white d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
@@ -55,6 +62,7 @@ $totalStaff = \App\Models\User::where('role', 'staff')->count();
                             <th>Nama Outlet</th>
                             <th>Nama Owner</th>
                             <th>Email Owner</th>
+                            <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -64,10 +72,21 @@ $totalStaff = \App\Models\User::where('role', 'staff')->count();
                             <td class="fw-semibold">{{ $owner->nama_outlet ?? '-' }}</td>
                             <td>{{ $owner->name }}</td>
                             <td>{{ $owner->email }}</td>
+                            <td class="text-end">
+                                <form action="{{ route('founder.owners.destroy', $owner->id) }}" method="POST"
+                                    class="d-inline"
+                                    onsubmit="return confirm('Hapus akun owner {{ $owner->name }} ({{ $owner->nama_outlet ?? '-' }}) beserta cabang, staff, dan data terkaitnya? Tindakan ini tidak bisa dibatalkan.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        Hapus
+                                    </button>
+                                </form>
+                            </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="4" class="text-center text-muted py-3">
+                            <td colspan="5" class="text-center text-muted py-3">
                                 Belum ada outlet yang terdaftar.
                             </td>
                         </tr>
