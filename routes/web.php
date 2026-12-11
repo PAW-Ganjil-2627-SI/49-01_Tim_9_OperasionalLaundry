@@ -6,8 +6,10 @@ use App\Http\Controllers\MesinPeralatanController;
 use App\Models\LayananTarif;
 use App\Models\Order;
 use App\Models\Outlet;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login');
@@ -79,7 +81,7 @@ Route::prefix('founder')->name('founder.')->group(function () {
 Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->group(function () {
     Route::get('/dashboard', function () {
         $user = Auth::user();
-        $outlets = Outlet::where('user_id', $user->id)->latest()->get();
+        $outlets = Outlet::with('staff')->where('user_id', $user->id)->latest()->get();
         $activeOutletId = session('active_outlet_id');
 
         // Jika belum ada di session atau tidak milik owner ini, pakai cabang pertama
@@ -123,6 +125,40 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
         return redirect()->route('owner.dashboard')
             ->with('success', "Cabang aktif: {$outlet->cabang}");
     })->name('outlets.select');
+
+    Route::post('/outlets/{outlet}/staff', function (Request $request, Outlet $outlet) {
+        abort_if($outlet->user_id !== Auth::id(), 403);
+
+        $validated = $request->validate([
+            'name'     => ['required', 'string', 'max:255'],
+            'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
+            'modul'    => ['required', 'in:modul_a,modul_b,modul_c'],
+        ]);
+
+        User::create([
+            'name'        => $validated['name'],
+            'email'       => $validated['email'],
+            'password'    => Hash::make($validated['password']),
+            'role'        => 'staff',
+            'modul'       => $validated['modul'],
+            'outlet_id'   => $outlet->id,
+            'nama_outlet' => Auth::user()->nama_outlet,
+        ]);
+
+        return redirect()->route('owner.dashboard')
+            ->with('success', "Staff {$validated['name']} berhasil ditambahkan ke cabang {$outlet->cabang}.");
+    })->name('outlets.staff.store');
+
+    Route::delete('/outlets/{outlet}/staff/{staff}', function (Outlet $outlet, User $staff) {
+        abort_if($outlet->user_id !== Auth::id(), 403);
+        abort_if((int) $staff->outlet_id !== (int) $outlet->id || $staff->role !== 'staff', 404);
+
+        $staff->delete();
+
+        return redirect()->route('owner.dashboard')
+            ->with('success', 'Akun staff berhasil dihapus.');
+    })->name('outlets.staff.destroy');
 });
 
 // MODUL A - Layanan & Tarif (Owner + Staff modul_a)
