@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Pelanggan;
+use App\Models\DataPelanggan;
 use Illuminate\Http\Request;
 
 class DataPelangganController extends Controller
 {
     public function index()
     {
-        $pelanggans = Pelanggan::orderByDesc('id')->get();
+        $pelanggans = DataPelanggan::orderByDesc('id')->get();
 
         return view('data-pelanggan.index', compact('pelanggans'));
     }
@@ -28,19 +28,19 @@ class DataPelangganController extends Controller
             'catatan_khusus' => ['nullable', 'string'],
         ]);
 
-        Pelanggan::create($validated);
+        DataPelanggan::create($validated);
 
         return redirect()
             ->route('data-pelanggan.index')
             ->with('success', 'Data pelanggan berhasil ditambahkan.');
     }
 
-    public function edit(Pelanggan $pelanggan)
+    public function edit(DataPelanggan $pelanggan)
     {
         return view('data-pelanggan.edit', compact('pelanggan'));
     }
 
-    public function update(Request $request, Pelanggan $pelanggan)
+    public function update(Request $request, DataPelanggan $pelanggan)
     {
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
@@ -56,7 +56,7 @@ class DataPelangganController extends Controller
             ->with('success', 'Data pelanggan berhasil diperbarui.');
     }
 
-    public function destroy(Pelanggan $pelanggan)
+    public function destroy(DataPelanggan $pelanggan)
     {
         $pelanggan->delete();
 
