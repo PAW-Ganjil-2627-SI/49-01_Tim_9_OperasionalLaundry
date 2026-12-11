@@ -8,15 +8,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['admin', 'pelanggan'])->default('pelanggan')->after('email');
+        Schema::create('kategori_mesin', function (Blueprint $table) {
+            $table->id();
+            $table->string('nama_kategori', 50);
+            $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('role');
-        });
+        Schema::dropIfExists('kategori_mesin');
     }
 };

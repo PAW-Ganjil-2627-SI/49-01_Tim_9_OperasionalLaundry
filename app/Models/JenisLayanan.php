@@ -5,16 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Pelanggan extends Model
+class JenisLayanan extends Model
 {
     use HasFactory;
 
-    protected $table = 'pelanggan';
+    protected $table = 'jenis_layanan';
 
     protected $fillable = [
-        'nama',
-        'no_telp',
-        'alamat',
-        'catatan_khusus',
+        'nama_jenis',
     ];
 }

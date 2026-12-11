@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Sistem Operasional Laundry') }}</title>
+    <title>{{ config('app.name', 'Laundryuk') }}</title>
 
     <!-- Bootstrap 5 CSS & Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -18,6 +18,9 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Poppins:wght@400;500;600&display=swap"
         rel="stylesheet">
+
+    <!-- Font Awesome Kit -->
+    <script src="https://kit.fontawesome.com/807d51979a.js" crossorigin="anonymous"></script>
 
     <style>
         /* 1. Pengaturan Font Global */
@@ -212,7 +215,12 @@
 
 <body>
     @php
-        $isAdmin = Auth::check() && Auth::user()->role === 'admin';
+        $user = Auth::user();
+        $hasSidebar = Auth::check() && in_array($user->role, ['owner', 'staff']);
+        $hasActiveOutlet = $user && (
+            ($user->role === 'staff' && !empty($user->outlet_id)) ||
+            ($user->role === 'owner' && !empty(session('active_outlet_id')) && \App\Models\Outlet::where('id', session('active_outlet_id'))->where('user_id', $user->id)->exists())
+        );
     @endphp
 
     <div id="app">
@@ -220,7 +228,7 @@
         <nav class="navbar navbar-expand-md navbar-light bg-white sticky-top">
             <div class="container-fluid px-3 px-md-4">
                 <div class="d-flex align-items-center gap-2">
-                    @if ($isAdmin)
+                    @if ($hasSidebar)
                         <!-- Tombol Toggle Sidebar di HP / Layar Kecil -->
                         <button class="btn btn-outline-dark btn-sm d-md-none" type="button" data-bs-toggle="offcanvas"
                             data-bs-target="#mobileSidebar" aria-controls="mobileSidebar">
@@ -229,7 +237,7 @@
                     @endif
 
                     <a class="navbar-brand mb-0" href="{{ url('/') }}">
-                        {{ config('app.name', 'Sistem Operasional Laundry') }}
+                        {{ config('app.name', 'Laundryuk') }}
                     </a>
                 </div>
 
@@ -242,17 +250,17 @@
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
                     <ul class="navbar-nav ms-auto">
                         @guest
-                            @if (Route::has('login'))
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('login') }}">{{ __('Login') }}</a>
-                                </li>
-                            @endif
+                        @if (Route::has('login'))
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('login') }}">{{ __('Login') }}</a>
+                        </li>
+                        @endif
 
-                            @if (Route::has('register'))
-                                <li class="nav-item">
-                                    <a class="nav-link" href="{{ route('register') }}">{{ __('Register') }}</a>
-                                </li>
-                            @endif
+                        @if (Route::has('register'))
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('register') }}">{{ __('Register') }}</a>
+                        </li>
+                        @endif
                         @else
                             <li class="nav-item dropdown">
                                 <a id="navbarDropdown" class="nav-link dropdown-toggle fw-medium" href="#" role="button"
@@ -277,50 +285,76 @@
             </div>
         </nav>
 
-        @if ($isAdmin)
+        @if ($hasSidebar)
             <div class="d-flex">
                 <!-- Sidebar Desktop -->
                 <aside class="admin-sidebar d-none d-md-block py-4">
-                    <div class="sidebar-heading">Menu Utama</div>
-                    <ul class="nav flex-column sidebar-nav mb-4">
-                        <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
-                                href="{{ route('admin.dashboard') }}">
-                                <i class="bi bi-grid-1x2-fill"></i>
-                                <span>Dashboard</span>
-                            </a>
-                        </li>
-                    </ul>
+                    @if ($user->role === 'owner')
+                        <div class="sidebar-heading">Menu Utama</div>
+                        <ul class="nav flex-column sidebar-nav mb-4">
+                            <li class="nav-item">
+                                <a class="nav-link {{ request()->routeIs('owner.dashboard') ? 'active' : '' }}"
+                                    href="{{ route('owner.dashboard') }}">
+                                    <i class="bi bi-grid-1x2-fill"></i>
+                                    <span>Dashboard</span>
+                                </a>
+                            </li>
+                        </ul>
+                    @endif
 
                     <div class="sidebar-heading">Modul Operasional</div>
                     <ul class="nav flex-column sidebar-nav">
-                        @if (Route::has('layanan.index'))
+                        @if (($user->role === 'owner' || $user->modul === 'modul_a') && Route::has('layanan-tarif.index'))
                             <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('layanan.*') ? 'active' : '' }}"
-                                    href="{{ route('layanan.index') }}">
-                                    <i class="bi bi-tags-fill"></i>
-                                    <span>Layanan & Tarif</span>
-                                </a>
+                                @if ($hasActiveOutlet)
+                                    <a class="nav-link {{ request()->routeIs('layanan-tarif.*') ? 'active' : '' }}"
+                                        href="{{ route('layanan-tarif.index') }}">
+                                        <i class="bi bi-tags-fill"></i>
+                                        <span>Layanan & Tarif</span>
+                                    </a>
+                                @else
+                                    <a class="nav-link" href="{{ route('owner.dashboard') }}"
+                                        onclick="alert('Silakan tambah atau pilih cabang aktif terlebih dahulu.');">
+                                        <i class="bi bi-tags-fill"></i>
+                                        <span>Layanan & Tarif</span>
+                                    </a>
+                                @endif
                             </li>
                         @endif
 
-                        @if (Route::has('mesin.index'))
+                        @if (($user->role === 'owner' || $user->modul === 'modul_b') && Route::has('mesin-peralatan.index'))
                             <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('mesin.*') ? 'active' : '' }}"
-                                    href="{{ route('mesin.index') }}">
-                                    <i class="bi bi-cpu-fill"></i>
-                                    <span>Mesin & Peralatan</span>
-                                </a>
+                                @if ($hasActiveOutlet)
+                                    <a class="nav-link {{ request()->routeIs('mesin-peralatan.*') ? 'active' : '' }}"
+                                        href="{{ route('mesin-peralatan.index') }}">
+                                        <i class="bi bi-cpu-fill"></i>
+                                        <span>Mesin & Peralatan</span>
+                                    </a>
+                                @else
+                                    <a class="nav-link" href="{{ route('owner.dashboard') }}"
+                                        onclick="alert('Silakan tambah atau pilih cabang aktif terlebih dahulu.');">
+                                        <i class="bi bi-cpu-fill"></i>
+                                        <span>Mesin & Peralatan</span>
+                                    </a>
+                                @endif
                             </li>
                         @endif
 
-                        @if (Route::has('pelanggan.index'))
+                        @if (($user->role === 'owner' || $user->modul === 'modul_c') && Route::has('data-pelanggan.index'))
                             <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('pelanggan.*') ? 'active' : '' }}"
-                                    href="{{ route('pelanggan.index') }}">
-                                    <i class="bi bi-people-fill"></i>
-                                    <span>Data Pelanggan</span>
-                                </a>
+                                @if ($hasActiveOutlet)
+                                    <a class="nav-link {{ request()->routeIs('data-pelanggan.*') ? 'active' : '' }}"
+                                        href="{{ route('data-pelanggan.index') }}">
+                                        <i class="bi bi-people-fill"></i>
+                                        <span>Data Pelanggan</span>
+                                    </a>
+                                @else
+                                    <a class="nav-link" href="{{ route('owner.dashboard') }}"
+                                        onclick="alert('Silakan tambah atau pilih cabang aktif terlebih dahulu.');">
+                                        <i class="bi bi-people-fill"></i>
+                                        <span>Data Pelanggan</span>
+                                    </a>
+                                @endif
                             </li>
                         @endif
                     </ul>
@@ -334,59 +368,85 @@
                         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
                     </div>
                     <div class="offcanvas-body px-0 py-3">
-                        <div class="sidebar-heading">Menu Utama</div>
-                        <ul class="nav flex-column sidebar-nav mb-4">
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
-                                    href="{{ route('admin.dashboard') }}">
-                                    <i class="bi bi-grid-1x2-fill"></i>
-                                    <span>Dashboard</span>
-                                </a>
-                            </li>
-                        </ul>
+                        @if ($user->role === 'owner')
+                            <div class="sidebar-heading">Menu Utama</div>
+                            <ul class="nav flex-column sidebar-nav mb-4">
+                                <li class="nav-item">
+                                    <a class="nav-link {{ request()->routeIs('owner.dashboard') ? 'active' : '' }}"
+                                        href="{{ route('owner.dashboard') }}">
+                                        <i class="bi bi-grid-1x2-fill"></i>
+                                        <span>Dashboard</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        @endif
 
                         <div class="sidebar-heading">Modul Operasional</div>
                         <ul class="nav flex-column sidebar-nav">
-                            @if (Route::has('layanan.index'))
+                            @if (($user->role === 'owner' || $user->modul === 'modul_a') && Route::has('layanan-tarif.index'))
                                 <li class="nav-item">
-                                    <a class="nav-link {{ request()->routeIs('layanan.*') ? 'active' : '' }}"
-                                        href="{{ route('layanan.index') }}">
-                                        <i class="bi bi-tags-fill"></i>
-                                        <span>Layanan & Tarif</span>
-                                    </a>
+                                    @if ($hasActiveOutlet)
+                                        <a class="nav-link {{ request()->routeIs('layanan-tarif.*') ? 'active' : '' }}"
+                                            href="{{ route('layanan-tarif.index') }}">
+                                            <i class="bi bi-tags-fill"></i>
+                                            <span>Layanan & Tarif</span>
+                                        </a>
+                                    @else
+                                        <a class="nav-link" href="{{ route('owner.dashboard') }}"
+                                            onclick="alert('Silakan tambah atau pilih cabang aktif terlebih dahulu.');">
+                                            <i class="bi bi-tags-fill"></i>
+                                            <span>Layanan & Tarif</span>
+                                        </a>
+                                    @endif
                                 </li>
                             @endif
 
-                            @if (Route::has('mesin.index'))
+                            @if (($user->role === 'owner' || $user->modul === 'modul_b') && Route::has('mesin-peralatan.index'))
                                 <li class="nav-item">
-                                    <a class="nav-link {{ request()->routeIs('mesin.*') ? 'active' : '' }}"
-                                        href="{{ route('mesin.index') }}">
-                                        <i class="bi bi-cpu-fill"></i>
-                                        <span>Mesin & Peralatan</span>
-                                    </a>
+                                    @if ($hasActiveOutlet)
+                                        <a class="nav-link {{ request()->routeIs('mesin-peralatan.*') ? 'active' : '' }}"
+                                            href="{{ route('mesin-peralatan.index') }}">
+                                            <i class="bi bi-cpu-fill"></i>
+                                            <span>Mesin & Peralatan</span>
+                                        </a>
+                                    @else
+                                        <a class="nav-link" href="{{ route('owner.dashboard') }}"
+                                            onclick="alert('Silakan tambah atau pilih cabang aktif terlebih dahulu.');">
+                                            <i class="bi bi-cpu-fill"></i>
+                                            <span>Mesin & Peralatan</span>
+                                        </a>
+                                    @endif
                                 </li>
                             @endif
 
-                            @if (Route::has('pelanggan.index'))
+                            @if (($user->role === 'owner' || $user->modul === 'modul_c') && Route::has('data-pelanggan.index'))
                                 <li class="nav-item">
-                                    <a class="nav-link {{ request()->routeIs('pelanggan.*') ? 'active' : '' }}"
-                                        href="{{ route('pelanggan.index') }}">
-                                        <i class="bi bi-people-fill"></i>
-                                        <span>Data Pelanggan</span>
-                                    </a>
+                                    @if ($hasActiveOutlet)
+                                        <a class="nav-link {{ request()->routeIs('data-pelanggan.*') ? 'active' : '' }}"
+                                            href="{{ route('data-pelanggan.index') }}">
+                                            <i class="bi bi-people-fill"></i>
+                                            <span>Data Pelanggan</span>
+                                        </a>
+                                    @else
+                                        <a class="nav-link" href="{{ route('owner.dashboard') }}"
+                                            onclick="alert('Silakan tambah atau pilih cabang aktif terlebih dahulu.');">
+                                            <i class="bi bi-people-fill"></i>
+                                            <span>Data Pelanggan</span>
+                                        </a>
+                                    @endif
                                 </li>
                             @endif
                         </ul>
                     </div>
                 </div>
 
-                <!-- Konten Utama Admin -->
+                <!-- Konten Utama Owner / Staff -->
                 <main class="flex-grow-1 py-4 px-3 px-md-4" style="min-width: 0;">
                     @yield('content')
                 </main>
             </div>
         @else
-            <!-- Konten Non-Admin (Login / Register / POV Pelanggan) -->
+            <!-- Konten Non-Sidebar (Login / Register / Founder / Customer) -->
             <main class="py-4">
                 @yield('content')
             </main>

@@ -9,10 +9,12 @@ class KategoriMesin extends Model
 {
     use HasFactory;
 
+    protected $table = 'kategori_mesin';
+
     protected $fillable = ['nama_kategori'];
 
-    public function mesins()
+    public function mesin()
     {
-        return $this->hasMany(Mesin::class, 'kategori_id');
+        return $this->hasMany(MesinPeralatan::class, 'kategori_id');
     }
 }
