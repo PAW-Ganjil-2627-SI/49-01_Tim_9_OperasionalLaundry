@@ -6,6 +6,7 @@ use App\Http\Controllers\MesinPeralatanController;
 use App\Models\DataPelanggan;
 use App\Models\LayananTarif;
 use App\Models\MesinPeralatan;
+use App\Models\Order;
 use App\Models\Outlet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -121,11 +122,58 @@ Route::middleware(['auth', 'role:owner,staff'])->group(function () {
 
 // POV CUSTOMER
 Route::middleware(['auth', 'role:customer'])->group(function () {
-    Route::get('/laundry-asrama', function () {
-        $layanan   = LayananTarif::all();
-        $mesin     = MesinPeralatan::all();
-        $pelanggan = DataPelanggan::all();
+    Route::get('/laundry-asrama', function (Request $request) {
+        $outlets = Outlet::with('owner')->orderBy('id')->get();
+        $selectedOutletId = (int) $request->query('outlet_id', $outlets->first()?->id ?? 0);
 
-        return view('customer.laundry_asrama', compact('layanan', 'mesin', 'pelanggan'));
+        $layananByOutlet = LayananTarif::whereIn('outlet_id', $outlets->pluck('id'))
+            ->get()
+            ->groupBy('outlet_id');
+
+        $orders = Order::with('outlet.owner')
+            ->where('user_id', Auth::id())
+            ->latest()
+            ->get();
+
+        return view('customer.dashboard', [
+            'outlet'           => $outlets,
+            'selectedOutletId' => $selectedOutletId,
+            'layananByOutlet'  => $layananByOutlet,
+            'order'            => $orders,
+        ]);
     })->name('laundry.asrama');
+
+    Route::post('/laundry-asrama/order', function (Request $request) {
+        $validated = $request->validate([
+            'outlet_id'  => ['required', 'exists:outlet,id'],
+            'id_layanan' => ['required', 'string'],
+            'tipe_harga' => ['required', 'in:reguler,express'],
+            'berat_kg'   => ['required', 'numeric', 'min:0.1'],
+            'catatan'    => ['nullable', 'string'],
+        ]);
+
+        $layanan = LayananTarif::where('outlet_id', $validated['outlet_id'])
+            ->where('id_layanan', $validated['id_layanan'])
+            ->firstOrFail();
+
+        $hargaSatuan = $validated['tipe_harga'] === 'express'
+            ? (int) $layanan->harga_express
+            : (int) $layanan->harga_reguler;
+
+        $totalHarga = (int) round((float) $validated['berat_kg'] * $hargaSatuan);
+
+        Order::create([
+            'user_id'      => Auth::id(),
+            'outlet_id'    => (int) $validated['outlet_id'],
+            'layanan_nama' => "{$layanan->nama_layanan} (" . ucfirst($validated['tipe_harga']) . ")",
+            'berat_kg'     => $validated['berat_kg'],
+            'total_harga'  => $totalHarga,
+            'status'       => 'menunggu',
+            'catatan'      => $validated['catatan'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('laundry.asrama', ['outlet_id' => $validated['outlet_id']])
+            ->with('success', 'Orderan berhasil dibuat.');
+    })->name('laundry.asrama.order.store');
 });
