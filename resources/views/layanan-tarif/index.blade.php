@@ -42,7 +42,7 @@
                         <tr>
                             <th class="text-center" style="width: 50px;">No</th>
                             <th>ID Layanan</th>
-                            <th>Kategori</th>
+                            <th>Jenis Layanan</th>
                             <th>Nama Layanan</th>
                             <th>Harga Reguler</th>
                             <th>Harga Express</th>
@@ -54,7 +54,7 @@
                         <tr>
                             <td class="text-center">{{ $loop->iteration }}</td>
                             <td class="fw-semibold">{{ $row->id_layanan }}</td>
-                            <td>{{ $row->kategori }}</td>
+                            <td>{{ $row->jenisLayanan->nama_jenis ?? '-' }}</td>
                             <td>{{ $row->nama_layanan }}</td>
                             <td>Rp {{ number_format($row->harga_reguler, 0, ',', '.') }}</td>
                             <td>Rp {{ number_format($row->harga_express, 0, ',', '.') }}</td>
@@ -125,24 +125,21 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">ID Layanan:</label>
-                        {{-- Atribut readonly dihapus agar ID bisa diubah/diperbaiki jika typo --}}
                         <input type="text" name="id_layanan" class="form-control" placeholder="Contoh: LAY-01"
                             value="{{ old('id_layanan', $edit_data->id_layanan ?? '') }}" required>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Kategori:</label>
-                        <select name="kategori" class="form-select" required>
-                            <option value="">Pilih Kategori</option>
-                            <option value="Kiloan"
-                                {{ old('kategori', $edit_data->kategori ?? '') == 'Kiloan' ? 'selected' : '' }}>Kiloan
+                        <label class="form-label fw-bold">Jenis Layanan:</label>
+                        @php $selectedJenis = old('jenis_layanan_id', $edit_data->jenis_layanan_id ?? ''); @endphp
+                        <select name="jenis_layanan_id" class="form-select" required>
+                            <option value="">Pilih Jenis Layanan</option>
+                            @foreach ($jenis_layanan ?? [] as $jenis)
+                            <option value="{{ $jenis->id }}"
+                                {{ (string) $selectedJenis === (string) $jenis->id ? 'selected' : '' }}>
+                                {{ $jenis->nama_jenis }}
                             </option>
-                            <option value="Satuan"
-                                {{ old('kategori', $edit_data->kategori ?? '') == 'Satuan' ? 'selected' : '' }}>Satuan
-                            </option>
-                            <option value="Express"
-                                {{ old('kategori', $edit_data->kategori ?? '') == 'Express' ? 'selected' : '' }}>Express
-                            </option>
+                            @endforeach
                         </select>
                     </div>
 
