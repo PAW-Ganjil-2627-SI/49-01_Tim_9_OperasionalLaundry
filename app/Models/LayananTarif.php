@@ -18,7 +18,7 @@ class LayananTarif extends Model
     protected $fillable = [
         'outlet_id',
         'id_layanan',
-        'kategori',
+        'jenis_layanan_id',
         'nama_layanan',
         'harga_reguler',
         'harga_express',
@@ -27,5 +27,10 @@ class LayananTarif extends Model
     public function outlet()
     {
         return $this->belongsTo(Outlet::class, 'outlet_id');
+    }
+
+    public function jenisLayanan()
+    {
+        return $this->belongsTo(JenisLayanan::class, 'jenis_layanan_id');
     }
 }
