@@ -3,8 +3,9 @@
 use App\Http\Controllers\DataPelangganController;
 use App\Http\Controllers\LayananTarifController;
 use App\Http\Controllers\MesinPeralatanController;
-use App\Models\Mesin;
-use App\Models\Pelanggan;
+use App\Models\DataPelanggan;
+use App\Models\LayananTarif;
+use App\Models\MesinPeralatan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -22,7 +23,6 @@ Route::get('/home', function () {
             'modul_a' => redirect()->route('layanan-tarif.index'),
             'modul_b' => redirect()->route('mesin-peralatan.index'),
             'modul_c' => redirect()->route('data-pelanggan.index'),
-            // 'modul_d' => redirect()->route('bahan-pembersih.index'),
             default   => redirect('/login')->with('error', 'Modul staff belum diatur.'),
         },
         'customer' => redirect()->route('laundry.asrama'),
@@ -50,10 +50,8 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
 
 // MODUL A - Layanan & Tarif (Owner + Staff modul_a)
 Route::middleware(['auth', 'role:owner,staff'])->group(function () {
-    if (class_exists(LayananTarifController::class)) {
-        Route::resource('layanan-tarif', LayananTarifController::class)
-            ->middleware('modul:modul_a');
-    }
+    Route::resource('layanan-tarif', LayananTarifController::class)
+        ->middleware('modul:modul_a');
 });
 
 // MODUL B - Mesin & Peralatan (Owner + Staff modul_b)
@@ -83,10 +81,10 @@ Route::middleware(['auth', 'role:owner,staff'])->group(function () {
 // POV CUSTOMER
 Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('/laundry-asrama', function () {
-        $layanans   = class_exists(\App\Models\LayananTarif::class) ? \App\Models\LayananTarif::all() : collect();
-        $mesins     = Mesin::all();
-        $pelanggans = Pelanggan::all();
+        $layanan   = LayananTarif::all();
+        $mesin     = MesinPeralatan::all();
+        $pelanggan = DataPelanggan::all();
 
-        return view('customer.laundry_asrama', compact('layanans', 'mesins', 'pelanggans'));
+        return view('customer.laundry_asrama', compact('layanan', 'mesin', 'pelanggan'));
     })->name('laundry.asrama');
 });

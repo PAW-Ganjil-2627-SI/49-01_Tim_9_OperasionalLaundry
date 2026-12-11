@@ -24,9 +24,9 @@ $cols[$col] = Str::of($col)->replace('_', ' ')->title()->toString();
 return $cols;
 };
 
-$kolomLayanan = $getDynamicColumns('layanan');
-$kolomMesin = $getDynamicColumns('mesin', ['kategori_id']);
-$kolomPelanggan = $getDynamicColumns('pelanggan');
+$kolomLayanan = $getDynamicColumns('layanan_tarif', ['jenis_layanan_id']);
+$kolomMesin = $getDynamicColumns('mesin_peralatan', ['kategori_id']);
+$kolomPelanggan = $getDynamicColumns('data_pelanggan');
 @endphp
 
 <div class="container py-4">
@@ -63,15 +63,15 @@ $kolomPelanggan = $getDynamicColumns('pelanggan');
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($layanans as $index => $layanan)
+                        @forelse($layanan as $index => $itemLayanan)
                         <tr>
                             @foreach ($kolomLayanan as $field => $label)
                             @if ($field === 'no')
                             <td>{{ $index + 1 }}</td>
                             @elseif (Str::contains($field, 'harga'))
-                            <td>Rp {{ number_format((float) (data_get($layanan, $field) ?? 0), 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format((float) (data_get($itemLayanan, $field) ?? 0), 0, ',', '.') }}</td>
                             @else
-                            <td>{{ data_get($layanan, $field) ?? '-' }}</td>
+                            <td>{{ data_get($itemLayanan, $field) ?? '-' }}</td>
                             @endif
                             @endforeach
                         </tr>
@@ -104,25 +104,25 @@ $kolomPelanggan = $getDynamicColumns('pelanggan');
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($mesins as $index => $mesin)
+                        @forelse($mesin as $index => $itemMesin)
                         <tr>
                             @foreach ($kolomMesin as $field => $label)
                             @if ($field === 'no')
                             <td>{{ $index + 1 }}</td>
                             @elseif ($field === 'status')
                             <td>
-                                @if($mesin->status === 'Ready')
+                                @if($itemMesin->status === 'Ready')
                                 <span class="badge bg-success">Ready</span>
-                                @elseif($mesin->status === 'Sedang Digunakan')
+                                @elseif($itemMesin->status === 'Sedang Digunakan')
                                 <span class="badge bg-warning text-dark">Sedang Digunakan</span>
                                 @else
-                                <span class="badge bg-danger">{{ $mesin->status ?? 'Maintenance' }}</span>
+                                <span class="badge bg-danger">{{ $itemMesin->status ?? 'Maintenance' }}</span>
                                 @endif
                             </td>
                             @elseif ($field === 'kapasitas')
-                            <td>{{ $mesin->kapasitas ? $mesin->kapasitas . ' Kg' : '-' }}</td>
+                            <td>{{ $itemMesin->kapasitas ? $itemMesin->kapasitas . ' Kg' : '-' }}</td>
                             @else
-                            <td>{{ data_get($mesin, $field) ?? '-' }}</td>
+                            <td>{{ data_get($itemMesin, $field) ?? '-' }}</td>
                             @endif
                             @endforeach
                         </tr>
@@ -155,7 +155,7 @@ $kolomPelanggan = $getDynamicColumns('pelanggan');
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($pelanggans as $index => $p)
+                        @forelse($pelanggan as $index => $p)
                         <tr>
                             @foreach ($kolomPelanggan as $field => $label)
                             @if ($field === 'no')
