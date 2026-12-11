@@ -12,7 +12,7 @@ $totalStaff = \App\Models\User::where('role', 'staff')->count();
         <div>
             <h2 class="fw-bold mb-1">Dashboard Founder</h2>
             <p class="mb-0 text-light">
-                Halo, <strong>{{ Auth::user()->name }}</strong>! Ringkasan outlet yang menggunakan layanan SaaS.
+                Halo, <strong>{{ Auth::user()->name }}</strong>! Ringkasan outlet yang menggunakan layanan Laundryuk.
             </p>
         </div>
         <form action="{{ route('logout') }}" method="POST" class="m-0">
