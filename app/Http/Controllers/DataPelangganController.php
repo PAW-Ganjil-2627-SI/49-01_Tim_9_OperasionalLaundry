@@ -44,16 +44,19 @@ class DataPelangganController extends Controller
             ->with('success', 'Data pelanggan berhasil ditambahkan.');
     }
 
-    public function edit(DataPelanggan $pelanggan)
+    public function edit(DataPelanggan $data_pelanggan)
     {
-        abort_if((int) $pelanggan->outlet_id !== (int) $this->currentOutletId(), 403);
+        abort_if((int) $data_pelanggan->outlet_id !== (int) $this->currentOutletId(), 403);
 
-        return view('data-pelanggan.edit', compact('pelanggan'));
+        return view('data-pelanggan.edit', [
+            'data_pelanggan' => $data_pelanggan,
+            'pelanggan' => $data_pelanggan,
+        ]);
     }
 
-    public function update(Request $request, DataPelanggan $pelanggan)
+    public function update(Request $request, DataPelanggan $data_pelanggan)
     {
-        abort_if((int) $pelanggan->outlet_id !== (int) $this->currentOutletId(), 403);
+        abort_if((int) $data_pelanggan->outlet_id !== (int) $this->currentOutletId(), 403);
 
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
@@ -62,18 +65,18 @@ class DataPelangganController extends Controller
             'catatan_khusus' => ['nullable', 'string'],
         ]);
 
-        $pelanggan->update($validated);
+        $data_pelanggan->update($validated);
 
         return redirect()
             ->route('data-pelanggan.index')
             ->with('success', 'Data pelanggan berhasil diperbarui.');
     }
 
-    public function destroy(DataPelanggan $pelanggan)
+    public function destroy(DataPelanggan $data_pelanggan)
     {
-        abort_if((int) $pelanggan->outlet_id !== (int) $this->currentOutletId(), 403);
+        abort_if((int) $data_pelanggan->outlet_id !== (int) $this->currentOutletId(), 403);
 
-        $pelanggan->delete();
+        $data_pelanggan->delete();
 
         return redirect()
             ->route('data-pelanggan.index')
