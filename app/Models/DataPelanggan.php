@@ -12,9 +12,15 @@ class DataPelanggan extends Model
     protected $table = 'data_pelanggan';
 
     protected $fillable = [
+        'outlet_id',
         'nama',
         'no_telp',
         'alamat',
         'catatan_khusus',
     ];
+
+    public function outlet()
+    {
+        return $this->belongsTo(Outlet::class, 'outlet_id');
+    }
 }

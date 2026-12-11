@@ -11,10 +11,22 @@ class MesinPeralatan extends Model
 
     protected $table = 'mesin_peralatan';
 
-    protected $fillable = ['kategori_id', 'kode', 'merek', 'kapasitas', 'status'];
+    protected $fillable = [
+        'outlet_id',
+        'kategori_id',
+        'kode',
+        'merek',
+        'kapasitas',
+        'status',
+    ];
 
     public function kategori()
     {
         return $this->belongsTo(KategoriMesin::class, 'kategori_id');
+    }
+
+    public function outlet()
+    {
+        return $this->belongsTo(Outlet::class, 'outlet_id');
     }
 }

@@ -15,6 +15,6 @@ class KategoriMesin extends Model
 
     public function mesin()
     {
-        return $this->hasMany(Mesin::class, 'kategori_id');
+        return $this->hasMany(MesinPeralatan::class, 'kategori_id');
     }
 }

@@ -9,20 +9,23 @@ class LayananTarif extends Model
 {
     use HasFactory;
 
-    // Menghubungkan ke nama tabel di database
-    protected $table = 'layanan';
+    protected $table = 'layanan_tarif';
 
-    // Menentukan primary key karena menggunakan string (bukan id angka otomatis)
     protected $primaryKey = 'id_layanan';
     public $incrementing = false;
     protected $keyType = 'string';
 
-    // Kolom yang boleh diisi (mass assignable) sesuai struktur database kita
     protected $fillable = [
+        'outlet_id',
         'id_layanan',
         'kategori',
         'nama_layanan',
         'harga_reguler',
         'harga_express',
     ];
+
+    public function outlet()
+    {
+        return $this->belongsTo(Outlet::class, 'outlet_id');
+    }
 }
