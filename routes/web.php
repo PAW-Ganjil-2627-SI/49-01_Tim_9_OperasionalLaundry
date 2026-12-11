@@ -3,12 +3,14 @@
 use App\Http\Controllers\DataPelangganController;
 use App\Http\Controllers\LayananTarifController;
 use App\Http\Controllers\MesinPeralatanController;
+use App\Models\DataPelanggan;
 use App\Models\LayananTarif;
 use App\Models\Order;
 use App\Models\Outlet;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
@@ -125,6 +127,41 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
         return redirect()->route('owner.dashboard')
             ->with('success', "Cabang aktif: {$outlet->cabang}");
     })->name('outlets.select');
+
+    Route::delete('/outlets/{outlet}', function (Outlet $outlet) {
+        abort_if($outlet->user_id !== Auth::id(), 403);
+
+        $namaCabang = $outlet->cabang;
+        $deletedId = $outlet->id;
+
+        DB::transaction(function () use ($outlet) {
+            User::where('outlet_id', $outlet->id)
+                ->where('role', 'staff')
+                ->delete();
+
+            LayananTarif::where('outlet_id', $outlet->id)->delete();
+            DataPelanggan::where('outlet_id', $outlet->id)->delete();
+            Order::where('outlet_id', $outlet->id)->delete();
+
+            if (class_exists(\App\Models\MesinPeralatan::class)) {
+                \App\Models\MesinPeralatan::where('outlet_id', $outlet->id)->delete();
+            }
+
+            $outlet->delete();
+        });
+
+        if ((int) session('active_outlet_id') === (int) $deletedId) {
+            $nextOutlet = Outlet::where('user_id', Auth::id())->latest()->first();
+            if ($nextOutlet) {
+                session(['active_outlet_id' => $nextOutlet->id]);
+            } else {
+                session()->forget('active_outlet_id');
+            }
+        }
+
+        return redirect()->route('owner.dashboard')
+            ->with('success', "Cabang {$namaCabang} beserta staff dan data terkait berhasil dihapus.");
+    })->name('outlets.destroy');
 
     Route::post('/outlets/{outlet}/staff', function (Request $request, Outlet $outlet) {
         abort_if($outlet->user_id !== Auth::id(), 403);
