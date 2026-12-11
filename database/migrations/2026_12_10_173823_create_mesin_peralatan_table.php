@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('mesin-peralatan', function (Blueprint $table) {
+        Schema::create('mesin_peralatan', function (Blueprint $table) {
             $table->id();
             $table->foreignId('kategori_id')
                 ->constrained('kategori_mesin')
@@ -23,6 +23,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('mesin-peralatan');
+        Schema::dropIfExists('mesin_peralatan');
     }
 };
