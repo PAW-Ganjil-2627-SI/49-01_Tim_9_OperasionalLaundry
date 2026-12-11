@@ -42,7 +42,7 @@
                         <tr>
                             <th class="text-center" style="width: 50px;">No</th>
                             <th>ID Layanan</th>
-                            <th>Jenis Layanan</th>
+                            <th>Kategori</th>
                             <th>Nama Layanan</th>
                             <th>Harga Reguler</th>
                             <th>Harga Express</th>
@@ -130,14 +130,17 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Jenis Layanan:</label>
-                        @php $selectedJenis = old('jenis_layanan_id', $edit_data->jenis_layanan_id ?? ''); @endphp
-                        <select name="jenis_layanan_id" class="form-select" required>
-                            <option value="">Pilih Jenis Layanan</option>
-                            @foreach ($jenis_layanan ?? [] as $jenis)
-                            <option value="{{ $jenis->id }}"
-                                {{ (string) $selectedJenis === (string) $jenis->id ? 'selected' : '' }}>
-                                {{ $jenis->nama_jenis }}
+                        <label class="form-label fw-bold">Kategori:</label>
+                        @php
+                        $kategoriOptions = ['Kiloan', 'Satuan', 'Express'];
+                        $selectedKategori = old('kategori', optional(optional($edit_data)->jenisLayanan)->nama_jenis ??
+                        '');
+                        @endphp
+                        <select name="kategori" class="form-select" required>
+                            <option value="">Pilih Kategori</option>
+                            @foreach ($kategoriOptions as $opt)
+                            <option value="{{ $opt }}" {{ $selectedKategori === $opt ? 'selected' : '' }}>
+                                {{ $opt }}
                             </option>
                             @endforeach
                         </select>
