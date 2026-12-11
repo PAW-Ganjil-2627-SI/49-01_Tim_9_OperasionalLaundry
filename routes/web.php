@@ -3,9 +3,7 @@
 use App\Http\Controllers\DataPelangganController;
 use App\Http\Controllers\LayananTarifController;
 use App\Http\Controllers\MesinPeralatanController;
-use App\Models\DataPelanggan;
 use App\Models\LayananTarif;
-use App\Models\MesinPeralatan;
 use App\Models\Order;
 use App\Models\Outlet;
 use Illuminate\Http\Request;
@@ -33,11 +31,48 @@ Route::get('/home', function () {
     };
 })->middleware('auth')->name('home');
 
-// FOUNDER (resources/views/founder/...)
-Route::middleware(['auth', 'role:founder'])->prefix('founder')->name('founder.')->group(function () {
-    Route::get('/dashboard', function () {
-        return view('founder.dashboard');
-    })->name('dashboard');
+// FOUNDER PORTAL (mirip /cpanel)
+Route::prefix('founder')->name('founder.')->group(function () {
+    Route::get('/login', function () {
+        if (Auth::check() && Auth::user()->role === 'founder') {
+            return redirect()->route('founder.dashboard');
+        }
+
+        return view('founder.login');
+    })->name('login');
+
+    Route::post('/login', function (Request $request) {
+        $credentials = $request->validate([
+            'email'    => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        if (!Auth::attempt($credentials)) {
+            return back()->withErrors([
+                'email' => 'Email atau password Founder tidak valid.',
+            ])->onlyInput('email');
+        }
+
+        if (Auth::user()->role !== 'founder') {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'email' => 'Akun ini bukan akun Founder.',
+            ])->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->route('founder.dashboard');
+    })->name('login.submit');
+
+    Route::middleware(['auth', 'role:founder'])->group(function () {
+        Route::get('/dashboard', function () {
+            return view('founder.dashboard');
+        })->name('dashboard');
+    });
 });
 
 // OWNER (resources/views/owner/...)
