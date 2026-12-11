@@ -22,7 +22,6 @@ return new class extends Migration
                 'modul_a',
                 'modul_b',
                 'modul_c',
-                'modul_d',
             ])->nullable()->after('nama_outlet');
         });
     }
