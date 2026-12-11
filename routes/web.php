@@ -74,8 +74,56 @@ Route::prefix('founder')->name('founder.')->group(function () {
 
     Route::middleware(['auth', 'role:founder'])->group(function () {
         Route::get('/dashboard', function () {
-            return view('founder.dashboard');
+            $owners = User::where('role', 'owner')
+                ->with(['outlets.staff'])
+                ->latest()
+                ->get();
+
+            $totalOutlets = Outlet::count();
+            $totalStaff = User::where('role', 'staff')->count();
+
+            return view('founder.dashboard', [
+                'owners'       => $owners,
+                'totalOutlets' => $totalOutlets,
+                'totalStaff'   => $totalStaff,
+            ]);
         })->name('dashboard');
+
+        Route::delete('/owners/{owner}', function (User $owner) {
+            abort_if($owner->role !== 'owner', 404);
+
+            $namaOutlet = $owner->nama_outlet ?: $owner->name;
+
+            DB::transaction(function () use ($owner) {
+                $outletIds = Outlet::where('user_id', $owner->id)->pluck('id');
+
+                if ($outletIds->isNotEmpty()) {
+                    User::where('role', 'staff')
+                        ->whereIn('outlet_id', $outletIds)
+                        ->delete();
+
+                    LayananTarif::whereIn('outlet_id', $outletIds)->delete();
+                    DataPelanggan::whereIn('outlet_id', $outletIds)->delete();
+                    Order::whereIn('outlet_id', $outletIds)->delete();
+
+                    if (class_exists(\App\Models\MesinPeralatan::class)) {
+                        \App\Models\MesinPeralatan::whereIn('outlet_id', $outletIds)->delete();
+                    }
+
+                    Outlet::whereIn('id', $outletIds)->delete();
+                }
+
+                // Hapus juga jika ada akun staff yang langsung terikat ke user_id/outlet_id
+                User::where('role', 'staff')
+                    ->where('nama_outlet', $owner->nama_outlet)
+                    ->delete();
+
+                $owner->delete();
+            });
+
+            return redirect()->route('founder.dashboard')
+                ->with('success', "Akun owner {$owner->name} ({$namaOutlet}) beserta cabang, staff, dan data terkait berhasil dihapus.");
+        })->name('owners.destroy');
     });
 });
 
