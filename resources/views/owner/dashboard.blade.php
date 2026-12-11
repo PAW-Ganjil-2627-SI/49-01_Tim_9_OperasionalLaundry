@@ -213,6 +213,27 @@
                                     </tbody>
                                 </table>
                             </div>
+
+                            <hr>
+
+                            {{-- Zona Bahaya: Hapus Cabang & Seluruh Data Terkait --}}
+                            <div class="p-3 border border-danger rounded-3 bg-light">
+                                <h6 class="fw-bold text-danger mb-1">Hapus Cabang {{ $outlet->cabang }}</h6>
+                                <p class="small text-muted mb-3">
+                                    Menghapus cabang ini juga akan menghapus seluruh akun staff
+                                    ({{ $cabangStaff->count() }}) serta data layanan, pelanggan, mesin, dan order yang
+                                    terikat ke cabang ini.
+                                </p>
+                                <form action="{{ route('owner.outlets.destroy', $outlet->id) }}" method="POST"
+                                    class="m-0"
+                                    onsubmit="return confirm('Yakin ingin menghapus cabang {{ $outlet->cabang }} beserta seluruh staff dan data terkaitnya? Tindakan ini tidak bisa dibatalkan.')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm fw-bold">
+                                        Hapus Cabang &amp; Data Terkait
+                                    </button>
+                                </form>
+                            </div>
                         </div>
 
                         <div class="modal-footer">
