@@ -9,13 +9,18 @@ class LayananTarifController extends Controller
 {
     public function index()
     {
-        $data_layanan = LayananTarif::all();
+        $outletId = $this->currentOutletId();
+        $data_layanan = LayananTarif::where('outlet_id', $outletId)->get();
         $edit_data = null;
+
         return view('layanan-tarif.index', compact('data_layanan', 'edit_data'));
     }
 
     public function store(Request $request)
     {
+        $outletId = $this->currentOutletId();
+        abort_unless($outletId, 403, 'Outlet aktif belum tersedia.');
+
         $request->validate([
             'id_layanan' => 'required|string|max:10|unique:layanan,id_layanan',
             'kategori' => 'required|string|max:20',
@@ -24,46 +29,61 @@ class LayananTarifController extends Controller
             'harga_express' => 'required|integer|min:0',
         ]);
 
-        LayananTarif::create($request->all());
+        LayananTarif::create([
+            'outlet_id' => $outletId,
+            'id_layanan' => $request->id_layanan,
+            'kategori' => $request->kategori,
+            'nama_layanan' => $request->nama_layanan,
+            'harga_reguler' => $request->harga_reguler,
+            'harga_express' => $request->harga_express,
+        ]);
 
         return redirect()->route('layanan-tarif.index')->with('success', 'Data layanan berhasil ditambahkan!');
     }
 
     public function edit($id)
     {
-        $data_layanan = LayananTarif::all();
-        $edit_data = LayananTarif::where('id_layanan', $id)->firstOrFail();
+        $outletId = $this->currentOutletId();
+        $data_layanan = LayananTarif::where('outlet_id', $outletId)->get();
+        $edit_data = LayananTarif::where('outlet_id', $outletId)
+            ->where('id_layanan', $id)
+            ->firstOrFail();
+
         return view('layanan-tarif.index', compact('data_layanan', 'edit_data'));
     }
 
     public function update(Request $request, $id)
-{
-    $request->validate([
-        'id_layanan' => 'required|string|max:10|unique:layanan,id_layanan,' . $id . ',id_layanan',
-        'kategori' => 'required|string|max:20',
-        'nama_layanan' => 'required|string|max:50',
-        'harga_reguler' => 'required|integer|min:0',
-        'harga_express' => 'required|integer|min:0',
-    ]);
+    {
+        $outletId = $this->currentOutletId();
+        $layanan = LayananTarif::where('outlet_id', $outletId)
+            ->where('id_layanan', $id)
+            ->firstOrFail();
 
-    // Cari data berdasarkan ID lama sebelum diubah
-    $layanan = LayananTarif::where('id_layanan', $id)->firstOrFail();
+        $request->validate([
+            'id_layanan' => 'required|string|max:10|unique:layanan,id_layanan,' . $layanan->id_layanan . ',id_layanan',
+            'kategori' => 'required|string|max:20',
+            'nama_layanan' => 'required|string|max:50',
+            'harga_reguler' => 'required|integer|min:0',
+            'harga_express' => 'required|integer|min:0',
+        ]);
 
-    // Update semua kolom termasuk id_layanan jika ada perubahan/typo
-    $layanan->update([
-        'id_layanan' => $request->id_layanan,
-        'kategori' => $request->kategori,
-        'nama_layanan' => $request->nama_layanan,
-        'harga_reguler' => $request->harga_reguler,
-        'harga_express' => $request->harga_express,
-    ]);
+        $layanan->update([
+            'id_layanan' => $request->id_layanan,
+            'kategori' => $request->kategori,
+            'nama_layanan' => $request->nama_layanan,
+            'harga_reguler' => $request->harga_reguler,
+            'harga_express' => $request->harga_express,
+        ]);
 
-    return redirect()->route('layanan-tarif.index')->with('success', 'Data layanan berhasil diupdate!');
-}
+        return redirect()->route('layanan-tarif.index')->with('success', 'Data layanan berhasil diupdate!');
+    }
 
     public function destroy($id)
     {
-        $layanan = LayananTarif::where('id_layanan', $id)->firstOrFail();
+        $outletId = $this->currentOutletId();
+        $layanan = LayananTarif::where('outlet_id', $outletId)
+            ->where('id_layanan', $id)
+            ->firstOrFail();
         $layanan->delete();
 
         return redirect()->route('layanan-tarif.index')->with('success', 'Data layanan berhasil dihapus!');
