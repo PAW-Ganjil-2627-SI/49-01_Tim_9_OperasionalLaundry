@@ -333,3 +333,16 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
             ->with('success', 'Orderan berhasil dibuat.');
     })->name('laundry.asrama.order.store');
 });
+
+// Endpoint API untuk praktikum deployment
+//? bunnies = nama tabel — bunny = nama model
+// * Example
+/*  Route::get('api/bunnies', function () {
+   return \App\Models\Bunny::all(); 
+}); */
+
+//! Endpoint Individu C (Evan)
+//? Modul Data Pelanggan
+Route::get('/api/data-pelanggan', function () {
+    return \App\Models\DataPelanggan::all();
+});
