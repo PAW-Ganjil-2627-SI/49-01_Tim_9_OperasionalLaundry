@@ -346,3 +346,9 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
 Route::get('/api/data-pelanggan', function () {
     return \App\Models\DataPelanggan::all();
 });
+
+//! Endpoint Individu B (Aldo)
+//? Modul Kategori Mesin
+Route::get('/api/kategori-mesin', function () {
+    return \App\Models\KategoriMesin::all();
+});
